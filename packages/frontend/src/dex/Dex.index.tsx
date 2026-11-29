@@ -6,6 +6,7 @@ import { createChart, ColorType, CrosshairMode, LineStyle, LineSeries, Candlesti
 import chroma from 'chroma-js';
 import { getPairList, getPairProperty, getPairReserveAll, getPairsCurrentReserve, getPairEventAll } from './axios/Dex.axios.pair';
 import { getClientPairsEvent } from './axios/Dex.axios.client';
+import { isWeth, loadWeth } from './services/weth';
 import { globalState } from '../global/constants';
 import axios from 'axios';
 import '../chart/Chart.css';
@@ -376,6 +377,8 @@ const DexChartIndex: Component = (): JSX.Element => {
     try {
       const network = localStorage.getItem('network') as string;
       const data = await getPairList(api, { network });
+      // Without the network's WETH address no pair is marked as a WETH pair.
+      await loadWeth(network).catch(() => '');
       
       const pairList = await Promise.all(data.map(async (item: any) => {
         const pairAddress = item.eventData.pair;
@@ -386,8 +389,7 @@ const DexChartIndex: Component = (): JSX.Element => {
             shortAddress: pairAddress.slice(0, 10) + '...',
             token0: property.token0,
             token1: property.token1,
-            isWeth: property.token0 === globalState.hardhat_weth_address || 
-                    property.token1 === globalState.hardhat_weth_address,
+            isWeth: isWeth(property.token0) || isWeth(property.token1),
           };
         } catch {
           return {

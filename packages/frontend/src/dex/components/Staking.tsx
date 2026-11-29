@@ -11,11 +11,8 @@ import {
   setFromHeaderNavigate,
 } from '../../global/global.store';
 import { getPairList, getPairCurrentReserve } from '../axios/Dex.axios.pair';
-import {
-  getWETH,
-  getTokenContractList,
-  getRouter,
-} from '../axios/Dex.axios.token';
+import { getTokenContractList, getRouter } from '../axios/Dex.axios.token';
+import { isWeth, loadWeth, wethAddress } from '../services/weth';
 import { submit, submitWithETH } from '../axios/Dex.axios.submit';
 import {
   getFactory,
@@ -140,9 +137,7 @@ export const Staking: Component = (): JSX.Element => {
     const t = await getTokenContractList(api, {
       network: localStorage.getItem('network') as string,
     });
-    const w = await getWETH(api, {
-      network: localStorage.getItem('network') as string,
-    });
+    const w = await loadWeth(localStorage.getItem('network') as string);
     if (t.length === 0) {
       setTokens([{ address: notExisted }]);
       setSelectedTokenA(notExisted);
@@ -574,7 +569,7 @@ export const Staking: Component = (): JSX.Element => {
       const router = await getRouter(api, { network });
       const maxApproval = ethers.MaxUint256.toString();
 
-      if (selectedTokenA() === globalState.hardhat_weth_address) {
+      if (isWeth(selectedTokenA())) {
         console.log('with eth test A');
         // Approve token B for router
         stage = 'approval';
@@ -597,7 +592,7 @@ export const Staking: Component = (): JSX.Element => {
           eth: tokenALiquidityR(),
         });
         console.log(result);
-      } else if (selectedTokenB() === globalState.hardhat_weth_address) {
+      } else if (isWeth(selectedTokenB())) {
         console.log('with eth test B');
         // Approve token A for router
         stage = 'approval';
@@ -763,9 +758,7 @@ export const Staking: Component = (): JSX.Element => {
           network: localStorage.getItem('network') as string,
         });
         // WETH
-        const w = await getWETH(api, {
-          network: localStorage.getItem('network') as string,
-        });
+        const w = await loadWeth(localStorage.getItem('network') as string);
 
         setTokens([...t, { name: 'WETH', address: w }]);
         setSelectedTokenA(t[0].address);
@@ -784,6 +777,9 @@ export const Staking: Component = (): JSX.Element => {
       }
     } else {
       try {
+        // The pair view needs WETH too: an ETH deposit goes through
+        // addLiquidityETH.
+        await loadWeth(localStorage.getItem('network') as string);
         const data = await getPairList(api, {
           network: localStorage.getItem('network') as string,
         });
@@ -999,9 +995,9 @@ export const Staking: Component = (): JSX.Element => {
                           <span class="weth-label">WETH Address:</span>
                           <code
                             class="weth-address"
-                            title={globalState.hardhat_weth_address}
+                            title={wethAddress()}
                           >
-                            {formatAddress(globalState.hardhat_weth_address)}
+                            {formatAddress(wethAddress())}
                           </code>
                         </div>
 
@@ -1084,8 +1080,7 @@ export const Staking: Component = (): JSX.Element => {
                               <span class="pool-label">Token A</span>
                               <code class="pool-value" title={selectedTokenA()}>
                                 {formatAddress(selectedTokenA())}
-                                {selectedTokenA() ===
-                                  globalState.hardhat_weth_address && (
+                                {isWeth(selectedTokenA()) && (
                                   <span class="token-badge">WETH</span>
                                 )}
                               </code>
@@ -1094,8 +1089,7 @@ export const Staking: Component = (): JSX.Element => {
                               <span class="pool-label">Token B</span>
                               <code class="pool-value" title={selectedTokenB()}>
                                 {formatAddress(selectedTokenB())}
-                                {selectedTokenB() ===
-                                  globalState.hardhat_weth_address && (
+                                {isWeth(selectedTokenB()) && (
                                   <span class="token-badge">WETH</span>
                                 )}
                               </code>

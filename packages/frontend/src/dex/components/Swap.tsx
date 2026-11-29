@@ -10,11 +10,8 @@ import {
   fromHeaderNavigate,
   setFromHeaderNavigate,
 } from '../../global/global.store';
-import {
-  getTokenContractList,
-  getWETH,
-  getRouter,
-} from '../axios/Dex.axios.token';
+import { getTokenContractList, getRouter } from '../axios/Dex.axios.token';
+import { isWeth, loadWeth, wethAddress } from '../services/weth';
 import { globalState } from '../../global/constants';
 import { estimateSwapRatio } from '../axios/Dex.axios.utils';
 import { submit, submitWithETH } from '../axios/Dex.axios.submit';
@@ -128,9 +125,7 @@ export const Swap: Component = (): JSX.Element => {
       const t = await getTokenContractList(api, {
         network: localStorage.getItem('network') as string,
       });
-      const w = await getWETH(api, {
-        network: localStorage.getItem('network') as string,
-      });
+      const w = await loadWeth(localStorage.getItem('network') as string);
       setSwapTokenList([...t, { name: 'WETH', address: w }]);
       setSwapTokenList2([
         { name: 'default', address: tokenDefault },
@@ -446,7 +441,7 @@ export const Swap: Component = (): JSX.Element => {
       const address = localStorage.getItem('address') as string;
       const router = await getRouter(api, { network });
 
-      if (inputsR()[0] === globalState.hardhat_weth_address) {
+      if (isWeth(inputsR()[0])) {
         // ETH swap - no approve needed
         stage = 'main';
         const result = await submitWithETH(api, {
@@ -578,8 +573,8 @@ export const Swap: Component = (): JSX.Element => {
                   <>
                     <div class="weth-info">
                       <span class="weth-label">WETH:</span>
-                      <code class="weth-address" title={globalState.hardhat_weth_address}>
-                        {formatAddress(globalState.hardhat_weth_address)}
+                      <code class="weth-address" title={wethAddress()}>
+                        {formatAddress(wethAddress())}
                       </code>
                     </div>
                     <div class="token-list">
