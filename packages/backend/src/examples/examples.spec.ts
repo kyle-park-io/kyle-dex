@@ -192,6 +192,40 @@ const SEEDED_STATES: ScreenState[] = [
     },
   },
   {
+    // The first transaction mints every token to alice and to bob (two
+    // Transfer events of one token), a first deposit mints LP tokens to the
+    // zero address and to the provider, and a withdrawal moves LP tokens to
+    // the pair and burns them. A listener that keeps only the first event of
+    // a kind per transaction loses the second, and the store drifts from the
+    // chain.
+    screen: 'header',
+    state:
+      'a transaction with two events of the same kind from one contract (both kept)',
+    check: async (call) => {
+      for (const user of [EXAMPLE.alice, EXAMPLE.bob]) {
+        const reply = await call('POST', 'client/getClientBalanceOf', {
+          network: 'hardhat',
+          userAddress: user,
+        });
+        expectStatus(reply, 201);
+        const stored = list(reply);
+        const tokens = stored.filter((b) => b.type === 'token');
+        expect(tokens.length).toBe(4);
+        for (const b of stored) {
+          const chain = await call('POST', 'token/balanceOf', {
+            network: 'hardhat',
+            contractAddress: b.address,
+            address: user,
+          });
+          expectStatus(chain, 201);
+          expect(`${user} ${b.address} ${b.balanceOf}`).toBe(
+            `${user} ${b.address} ${chain.body.balanceOf}`,
+          );
+        }
+      }
+    },
+  },
+  {
     screen: 'header',
     state: 'balances of an account that never traded (404)',
     check: async (call) => {

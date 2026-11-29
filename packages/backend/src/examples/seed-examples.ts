@@ -1,6 +1,8 @@
 // Puts the example history into the backend's store the way a live chain
-// does: every example event goes through the event listener's processEvent,
-// which writes data/ through FsService and fills the cache the API reads.
+// does: every example event goes through the event listener's handleEvent,
+// as the contract listeners deliver it (with its log index), and on to
+// processEvent, which writes data/ through FsService and fills the cache the
+// API reads.
 // The backend keeps chain data in memory, so this runs at every start of
 // script/server, after the modules are initialised.
 import fs from 'fs';
@@ -50,7 +52,8 @@ export async function seedExamples(app: INestApplication): Promise<SeedResult> {
   const chain = provider.chain;
   let events = 0;
   for (const tx of chain.txs) {
-    for (const event of tx.events) {
+    // One transaction per block, so the log index is the event's position.
+    for (const [index, event] of tx.events.entries()) {
       const iface = rpc.getContractInterfaceByName(event.artifact);
       if (iface === undefined) {
         throw new Error(`no ${event.artifact} ABI in artifacts/`);
@@ -59,15 +62,20 @@ export async function seedExamples(app: INestApplication): Promise<SeedResult> {
         event.name,
         event.args,
       );
-      const log = iface.parseLog({ topics, data: logData });
-      if (log === null) throw new Error(`cannot parse ${event.name}`);
-      await listener.processEvent(
-        event.address,
-        tx.blockHash,
-        tx.blockNumber,
-        tx.hash,
-        log,
-      );
+      // The last listener argument is the ContractEventPayload; handleEvent
+      // reads only its log and the contract's interface.
+      const payload = {
+        log: {
+          address: event.address,
+          blockHash: tx.blockHash,
+          blockNumber: tx.blockNumber,
+          transactionHash: tx.hash,
+          index,
+          topics,
+          data: logData,
+        },
+      };
+      await listener.handleEvent({ interface: iface }, [payload]);
       events++;
     }
   }

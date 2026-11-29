@@ -16,11 +16,10 @@ import {
   type JsonRpcProvider,
   type TransactionResponse,
   type Block,
-  keccak256,
-  toUtf8Bytes,
   ZeroAddress,
 } from 'ethers';
 import cacheService from '../../../init/cache';
+import { processedEventKey } from './processed-event-key';
 
 @Injectable()
 export class HardhatEventListenerService implements OnModuleInit {
@@ -69,7 +68,7 @@ export class HardhatEventListenerService implements OnModuleInit {
           this.logger.log(`${value} event listener open: `, address);
           await connectedContract.addListener(value, (...event) => {
             try {
-              this.handleEvent(connectedContract, event);
+              void this.handleEvent(connectedContract, event);
             } catch (err) {
               this.logger.error('Error handling event:', err);
               throw err;
@@ -105,7 +104,7 @@ export class HardhatEventListenerService implements OnModuleInit {
           this.logger.log(`${value} event listener reopen: `, list.address);
           await connectedContract.addListener(value, (...event) => {
             try {
-              this.handleEvent(connectedContract, event);
+              void this.handleEvent(connectedContract, event);
             } catch (err) {
               this.logger.error('Error handling event:', err);
               throw err;
@@ -132,7 +131,7 @@ export class HardhatEventListenerService implements OnModuleInit {
           this.logger.log(`${value} event listener open: `, address);
           await connectedContract.addListener(value, (...event) => {
             try {
-              this.handleEvent(connectedContract, event);
+              void this.handleEvent(connectedContract, event);
             } catch (err) {
               this.logger.error('Error handling event:', err);
               throw err;
@@ -146,12 +145,17 @@ export class HardhatEventListenerService implements OnModuleInit {
     }
   }
 
-  handleEvent(connectedContract, event): void {
+  // Returns the processing of the event, so the example seed can wait for
+  // it. The chain listeners do not wait. Not async on purpose: a log that
+  // does not parse still throws to the caller at once, as before.
+  // eslint-disable-next-line @typescript-eslint/promise-function-async
+  handleEvent(connectedContract, event): Promise<void> {
     try {
       const payload: ContractEventPayload = event[event.length - 1];
       const blockHash = payload.log.blockHash;
       const blockNumber = payload.log.blockNumber;
       const txHash = payload.log.transactionHash;
+      const logIndex = payload.log.index;
       const topics = [...payload.log.topics];
       const data = payload.log.data;
 
@@ -163,10 +167,14 @@ export class HardhatEventListenerService implements OnModuleInit {
         throw new Error('wrong matching event <-> data');
       }
       // check tx cache
-      const hashedLog = keccak256(toUtf8Bytes(log.signature));
       if (
         cacheService.get(
-          `network.${this.network}.${payload.log.address}.${txHash}.${hashedLog}`,
+          processedEventKey(
+            this.network,
+            payload.log.address,
+            txHash,
+            logIndex,
+          ),
         ) !== undefined
       ) {
         this.logger.log(
@@ -174,17 +182,18 @@ export class HardhatEventListenerService implements OnModuleInit {
           log.name,
           payload.log.address,
           txHash,
-          hashedLog,
+          logIndex,
         );
-        return;
+        return Promise.resolve();
       }
 
-      void this.processEvent(
+      const processed = this.processEvent(
         payload.log.address,
         blockHash,
         blockNumber,
         txHash,
         log,
+        logIndex,
       );
 
       const eventNum = cacheService.get(`network.${this.network}.event.num`);
@@ -193,6 +202,7 @@ export class HardhatEventListenerService implements OnModuleInit {
         `network.${this.network}.event.num`,
         String(Number(eventNum) + 1),
       );
+      return processed;
     } catch (err) {
       this.logger.error(err);
       throw err;
@@ -205,6 +215,7 @@ export class HardhatEventListenerService implements OnModuleInit {
     blockNumber: number,
     txHash: string,
     log: LogDescription,
+    logIndex: number,
   ): Promise<void> {
     try {
       const eventName = log.name;
@@ -1052,10 +1063,9 @@ export class HardhatEventListenerService implements OnModuleInit {
           break;
       }
 
-      const hashedLog = keccak256(toUtf8Bytes(log.signature));
       // set cache
       cacheService.set(
-        `network.${this.network}.${contractAddress}.${txHash}.${hashedLog}`,
+        processedEventKey(this.network, contractAddress, txHash, logIndex),
         timestamp,
       );
     } catch (err) {
