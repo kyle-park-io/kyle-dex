@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { SUBMIT_TIMEOUT_MS } from '../axios/Dex.axios.submit.ts';
 
 // What the swap and staking modals say when a submission fails. The server
 // answers a failed submission with 500 and its own sentence ("wallet is not
@@ -73,6 +74,17 @@ export function submitFailureMessage(
     stage === 'main'
       ? 'Check your balances in the Balance panel before you try again.'
       : 'Close this window and try again.';
+
+  // No answer within SUBMIT_TIMEOUT_MS: the request may still reach the
+  // chain, so after the main call it is not known whether it was sent.
+  if (
+    axios.isAxiosError(err) &&
+    err.response === undefined &&
+    (err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT')
+  ) {
+    const seconds = SUBMIT_TIMEOUT_MS / 1000;
+    return `The DEX server did not answer within ${seconds} seconds, so ${notSent}. ${nextStep}`;
+  }
 
   // No answer at all: the server is down, the connection broke, or the
   // browser is offline.

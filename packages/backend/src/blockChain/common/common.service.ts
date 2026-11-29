@@ -132,6 +132,7 @@ export class CommonService {
   }
 
   async submit(dto: ProcessContractDto): Promise<any> {
+    const started = Date.now();
     try {
       const accountService = `${dto.network}AccountService`;
       const rpcService = `${dto.network}RpcService`;
@@ -155,6 +156,11 @@ export class CommonService {
       const eFD = contract.interface.encodeFunctionData(dto.function, dto.args);
       const tx: TransactionRequest = { to: dto.contractAddress, data: eFD };
       const result = await wallet.sendTransaction(tx);
+      // The frontend gives up after SUBMIT_TIMEOUT_MS (24 s); these lines
+      // are the measurements to set it from on a real chain.
+      this.logger.log(
+        `submit ${dto.network} ${dto.function} took ${Date.now() - started} ms`,
+      );
       return result.toJSON();
     } catch (err) {
       this.logger.error(err);
@@ -163,6 +169,7 @@ export class CommonService {
   }
 
   async submitWithETH(dto: ProcessContractWithETHDto): Promise<any> {
+    const started = Date.now();
     try {
       const accountService = `${dto.network}AccountService`;
       const rpcService = `${dto.network}RpcService`;
@@ -190,6 +197,11 @@ export class CommonService {
         value: dto.eth,
       };
       const result = await wallet.sendTransaction(tx);
+      // The frontend gives up after SUBMIT_TIMEOUT_MS (24 s); these lines
+      // are the measurements to set it from on a real chain.
+      this.logger.log(
+        `submit ${dto.network} ${dto.function} took ${Date.now() - started} ms`,
+      );
       return result.toJSON();
     } catch (err) {
       this.logger.error(err);
