@@ -15,6 +15,7 @@ import { isWeth, loadWeth, wethAddress } from '../services/weth';
 import { globalState } from '../../global/constants';
 import { estimateSwapRatio } from '../axios/Dex.axios.utils';
 import { submit, submitWithETH } from '../axios/Dex.axios.submit';
+import { submitDeadline } from '../services/deadline';
 import { loadFailureMessage } from '../services/load-failure';
 import {
   submitFailureMessage,
@@ -449,7 +450,7 @@ export const Swap: Component = (): JSX.Element => {
           userAddress: address,
           contractAddress: router,
           function: 'swapExactETHForTokens',
-          args: ['0', inputsR(), address, 0],
+          args: ['0', inputsR(), address, submitDeadline()],
           eth: inputAmountR(),
         });
         console.log(result);
@@ -476,7 +477,7 @@ export const Swap: Component = (): JSX.Element => {
           userAddress: address,
           contractAddress: router,
           function: 'swapExactTokensForTokens',
-          args: [inputAmountR(), '0', inputsR(), address, 0],
+          args: [inputAmountR(), '0', inputsR(), address, submitDeadline()],
         });
         console.log(result);
       }

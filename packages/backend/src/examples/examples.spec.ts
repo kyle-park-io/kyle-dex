@@ -29,6 +29,12 @@ type Call = (
 
 const E18 = 10n ** 18n;
 
+// The deadline the swap and staking screens send (frontend
+// src/dex/services/deadline.ts).
+function inTwentyMinutes(): string {
+  return String(Math.floor(Date.now() / 1000) + 20 * 60);
+}
+
 function list(reply: Reply): any[] {
   return typeof reply.body === 'string' ? JSON.parse(reply.body) : reply.body;
 }
@@ -384,11 +390,70 @@ const SEEDED_STATES: ScreenState[] = [
           (10n ** 30n).toString(),
           [EXAMPLE.tokenA, EXAMPLE.tokenB],
           EXAMPLE.alice,
-          0,
+          inTwentyMinutes(),
         ],
       });
       expectStatus(reply, 500);
       expect(reply.body.message).toContain('INSUFFICIENT_OUTPUT_AMOUNT');
+    },
+  },
+  {
+    screen: 'swap, staking',
+    state: 'a swap past its deadline (500 with Router: EXPIRED)',
+    check: async (call) => {
+      const reply = await call('POST', 'common/submit', {
+        network: 'hardhat',
+        userAddress: EXAMPLE.alice,
+        contractAddress: EXAMPLE.Router,
+        function: 'swapExactTokensForTokens',
+        args: [
+          (10n * E18).toString(),
+          '0',
+          [EXAMPLE.tokenA, EXAMPLE.tokenB],
+          EXAMPLE.alice,
+          0,
+        ],
+      });
+      expectStatus(reply, 500);
+      expect(reply.body.message).toContain('Router: EXPIRED');
+    },
+  },
+  {
+    screen: 'swap, staking',
+    state: 'a swap and a deposit with a deadline after now (example receipt)',
+    check: async (call) => {
+      const swap = await call('POST', 'common/submit', {
+        network: 'hardhat',
+        userAddress: EXAMPLE.alice,
+        contractAddress: EXAMPLE.Router,
+        function: 'swapExactTokensForTokens',
+        args: [
+          E18.toString(),
+          '0',
+          [EXAMPLE.tokenA, EXAMPLE.tokenB],
+          EXAMPLE.alice,
+          inTwentyMinutes(),
+        ],
+      });
+      expectStatus(swap, 201);
+      expect(swap.body.example).toBe(true);
+      const deposit = await call('POST', 'common/submit', {
+        network: 'hardhat',
+        userAddress: EXAMPLE.alice,
+        contractAddress: EXAMPLE.Router,
+        function: 'addLiquidity',
+        args: [
+          EXAMPLE.tokenA,
+          EXAMPLE.tokenB,
+          E18.toString(),
+          E18.toString(),
+          '0',
+          '0',
+          EXAMPLE.alice,
+          inTwentyMinutes(),
+        ],
+      });
+      expectStatus(deposit, 201);
     },
   },
   {

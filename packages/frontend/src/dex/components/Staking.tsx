@@ -14,6 +14,7 @@ import { getPairList, getPairCurrentReserve } from '../axios/Dex.axios.pair';
 import { getTokenContractList, getRouter } from '../axios/Dex.axios.token';
 import { isWeth, loadWeth, wethAddress } from '../services/weth';
 import { submit, submitWithETH } from '../axios/Dex.axios.submit';
+import { submitDeadline } from '../services/deadline';
 import {
   getFactory,
   calcPair,
@@ -588,7 +589,14 @@ export const Staking: Component = (): JSX.Element => {
           userAddress: address,
           contractAddress: router,
           function: 'addLiquidityETH',
-          args: [selectedTokenB(), tokenBLiquidityR(), '0', '0', address, 0],
+          args: [
+            selectedTokenB(),
+            tokenBLiquidityR(),
+            '0',
+            '0',
+            address,
+            submitDeadline(),
+          ],
           eth: tokenALiquidityR(),
         });
         console.log(result);
@@ -611,7 +619,14 @@ export const Staking: Component = (): JSX.Element => {
           userAddress: address,
           contractAddress: router,
           function: 'addLiquidityETH',
-          args: [selectedTokenA(), tokenALiquidityR(), '0', '0', address, 0],
+          args: [
+            selectedTokenA(),
+            tokenALiquidityR(),
+            '0',
+            '0',
+            address,
+            submitDeadline(),
+          ],
           eth: tokenBLiquidityR(),
         });
         console.log(result);
@@ -651,7 +666,7 @@ export const Staking: Component = (): JSX.Element => {
             '0',
             '0',
             address,
-            0,
+            submitDeadline(),
           ],
         });
         console.log(result);

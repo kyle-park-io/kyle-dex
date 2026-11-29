@@ -331,6 +331,22 @@ export class ExampleChainProvider extends JsonRpcProvider {
     value: bigint,
   ): unknown[] {
     const a = args.toArray();
+    // Uniswap V2's Router runs ensure(deadline) on every swap and liquidity
+    // function: require(deadline >= block.timestamp, 'UniswapV2Router:
+    // EXPIRED') (UniswapV2Router02.sol line 19 of Uniswap/v2-periphery
+    // master, read 2026-11-29). The deadline is the last argument of each. The Router of
+    // kyle-project-contracts has this require commented out; the example
+    // keeps it, so a screen that sends a past deadline fails here. The
+    // block of the call is the next one, mined now.
+    if (
+      artifactOf(name) === 'Router' &&
+      /^(swap|addLiquidity|removeLiquidity)/.test(fn)
+    ) {
+      const deadline = BigInt(a[a.length - 1]);
+      if (deadline < BigInt(Math.floor(Date.now() / 1000))) {
+        throw new Revert('Router: EXPIRED');
+      }
+    }
     switch (`${artifactOf(name)}.${fn}`) {
       case 'Router.WETH':
         return [EXAMPLE.WETH];
