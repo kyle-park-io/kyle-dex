@@ -357,6 +357,19 @@ const SEEDED_STATES: ScreenState[] = [
       expect(reply.body.message).toContain('INSUFFICIENT_OUTPUT_AMOUNT');
     },
   },
+  {
+    screen: 'swap, staking',
+    state: 'a submission from an address with no wallet (500, not a success)',
+    check: async (call) => {
+      const reply = await call('POST', 'common/submit', {
+        network: 'hardhat',
+        userAddress: EXAMPLE.undeployedPair,
+        contractAddress: EXAMPLE.tokenA,
+        function: 'approve',
+        args: [EXAMPLE.Router, '1000'],
+      });
+      expectStatus(reply, 500);
+    },
   },
   {
     screen: 'footer',

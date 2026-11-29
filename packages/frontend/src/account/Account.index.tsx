@@ -1,6 +1,7 @@
 import { type Component, type JSX } from 'solid-js';
 import { createSignal, createEffect } from 'solid-js';
 import { useParams } from '@solidjs/router';
+import axios from 'axios';
 import { getClient } from './Account.axios';
 import { type AccountInfo } from './interfaces/component.interface';
 import { globalState } from '../global/constants';
@@ -28,7 +29,22 @@ const AccountIndex: Component = (): JSX.Element => {
             setAccount(res);
             setLoading(true);
           } catch (err) {
-            if (err instanceof Error) {
+            // axios's own text ("Request failed with status code 500") says
+            // neither what went wrong nor what to do, so say both.
+            if (axios.isAxiosError(err) && err.response === undefined) {
+              setError(
+                new Error(
+                  'The DEX server did not answer. Reload the page to try again.',
+                ),
+              );
+            } else if (axios.isAxiosError(err)) {
+              const reason = String(err.response?.data?.message ?? err.message);
+              setError(
+                new Error(
+                  `The server could not load this account: ${reason}. Choose an account from the Account menu in the header.`,
+                ),
+              );
+            } else if (err instanceof Error) {
               setError(err);
             } else {
               setError(new Error(String(err)));

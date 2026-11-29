@@ -19,6 +19,7 @@ import { globalState } from '../../global/constants';
 import { estimateSwapRatio } from '../axios/Dex.axios.utils';
 import { submit, submitWithETH } from '../axios/Dex.axios.submit';
 import axios from 'axios';
+import { loadFailureMessage } from '../services/load-failure';
 import { ethers } from 'ethers';
 
 import './Swap.css';
@@ -134,13 +135,9 @@ export const Swap: Component = (): JSX.Element => {
         { name: 'WETH', address: w },
       ]);
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        if (err.response?.status === 404) {
-          setSwapTokenList([]);
-          setIsError(true);
-          setApiErr(err.response.data.message);
-        }
-      }
+      setSwapTokenList([]);
+      setIsError(true);
+      setApiErr(loadFailureMessage(err));
     }
   };
 
@@ -548,6 +545,14 @@ export const Swap: Component = (): JSX.Element => {
             </div>
             <h3>Error</h3>
             <p>{apiErr()}</p>
+            <button
+              class="load-retry-btn"
+              onClick={() => {
+                window.location.reload();
+              }}
+            >
+              Reload
+            </button>
           </div>
         ) : (
           <div class="swap-grid">

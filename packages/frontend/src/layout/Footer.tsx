@@ -9,15 +9,26 @@ import './Footer.css';
 
 const Footer: Component = (): JSX.Element => {
   const ingressURL = globalState.ingress_reverse_proxy_url;
-  const [onlineCount, setOnlineCount] = createSignal(0);
+  // null until the counter answers with a number. A failed or non-numeric
+  // answer is not "0 online", so the footer says the count is unavailable.
+  const [onlineCount, setOnlineCount] = createSignal<number | null>(null);
+  const [onlineFailed, setOnlineFailed] = createSignal(false);
 
   onMount(() => {
     async function fetchVisitors(): Promise<void> {
       try {
         const res = await axios.get(`${ingressURL}/redis-tcp/real`);
-        setOnlineCount(res.data);
+        const count = Number(res.data);
+        if (typeof res.data === 'string' && res.data.trim() === '') {
+          throw new Error('empty visitor count');
+        }
+        if (!Number.isFinite(count)) {
+          throw new Error('visitor count is not a number');
+        }
+        setOnlineCount(count);
       } catch (err) {
         console.log('Failed to fetch online count');
+        setOnlineFailed(true);
       }
     }
     void fetchVisitors();
@@ -50,11 +61,24 @@ const Footer: Component = (): JSX.Element => {
             class="tw-flex tw-justify-end tw-items-center tw-h-full tw-gap-4 tw-pr-4"
           >
             {/* Online Status */}
-            <div class="footer-online-status">
-              <span class="online-dot"></span>
-              <span class="online-count">{onlineCount()}</span>
-              <span class="online-label">ONLINE</span>
-            </div>
+            {onlineFailed() ? (
+              <div
+                class="footer-online-status"
+                title="The visitor counter did not answer. Reload the page to try again."
+              >
+                <span class="online-label online-unavailable">
+                  ONLINE COUNT UNAVAILABLE
+                </span>
+              </div>
+            ) : (
+              onlineCount() !== null && (
+                <div class="footer-online-status">
+                  <span class="online-dot"></span>
+                  <span class="online-count">{onlineCount()}</span>
+                  <span class="online-label">ONLINE</span>
+                </div>
+              )
+            )}
             <a
               href="https://t.me/kyleparkio"
               target="_blank"

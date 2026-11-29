@@ -42,6 +42,11 @@ export class CommonService {
         const errObj = new CustomError(err.code, err.reason, err.shortMessage);
         throw errObj;
       }
+      // Any other failure (no wallet for the address, RPC down) used to end
+      // here and answer 201 with an empty body, which the swap and staking
+      // screens show as a completed transaction.
+      this.logger.error(err);
+      throw err;
     }
   }
 
@@ -56,6 +61,11 @@ export class CommonService {
         const errObj = new CustomError(err.code, err.reason, err.shortMessage);
         throw errObj;
       }
+      // Any other failure (no wallet for the address, RPC down) used to end
+      // here and answer 201 with an empty body, which the swap and staking
+      // screens show as a completed transaction.
+      this.logger.error(err);
+      throw err;
     }
   }
 }

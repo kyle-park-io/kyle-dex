@@ -794,3 +794,20 @@
   }
 }
 
+
+/* Reload button of the error card (the first read of the network failed) */
+.swap-error .load-retry-btn {
+  margin-top: 1.25rem;
+  padding: 0.5rem 1.25rem;
+  background-color: var(--color-bg-hover);
+  border: 1px solid var(--color-border-primary);
+  border-radius: 0.375rem;
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.swap-error .load-retry-btn:hover {
+  background-color: var(--color-bg-tertiary);
+  border-color: var(--color-border-secondary);
+}

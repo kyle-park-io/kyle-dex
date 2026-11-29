@@ -24,6 +24,7 @@ import {
 } from '../axios/Dex.axios.utils';
 import { globalState } from '../../global/constants';
 import axios from 'axios';
+import { loadFailureMessage } from '../services/load-failure';
 import { ethers } from 'ethers';
 
 import './Staking.css';
@@ -761,18 +762,14 @@ export const Staking: Component = (): JSX.Element => {
 
         setSelectedPair('');
       } catch (err) {
-        if (axios.isAxiosError(err)) {
-          if (err.response?.status === 404) {
-            setTokens([{ address: notExisted }]);
-            setSelectedTokenA(notExisted);
-            setSelectedTokenB(notExisted);
+        setTokens([{ address: notExisted }]);
+        setSelectedTokenA(notExisted);
+        setSelectedTokenB(notExisted);
 
-            setSelectedPair(notExisted);
+        setSelectedPair(notExisted);
 
-            setIsError(true);
-            setApiErr(err.response.data.message);
-          }
-        }
+        setIsError(true);
+        setApiErr(loadFailureMessage(err));
       }
     } else {
       try {
@@ -793,17 +790,13 @@ export const Staking: Component = (): JSX.Element => {
         setSelectedTokenB(set[0].tokenA);
         setGetReserve(true);
       } catch (err) {
-        if (axios.isAxiosError(err)) {
-          if (err.response?.status === 404) {
-            setPairs([{ pair: notExisted }]);
-            setSelectedPair(notExisted);
-            setSelectedTokenA(notExisted);
-            setSelectedTokenB(notExisted);
+        setPairs([{ pair: notExisted }]);
+        setSelectedPair(notExisted);
+        setSelectedTokenA(notExisted);
+        setSelectedTokenB(notExisted);
 
-            setIsError(true);
-            setApiErr(err.response.data.message);
-          }
-        }
+        setIsError(true);
+        setApiErr(loadFailureMessage(err));
       }
     }
     setGetReserve(true);
@@ -939,6 +932,14 @@ export const Staking: Component = (): JSX.Element => {
                 </div>
                 <h3>Error</h3>
                 <p>{apiErr()}</p>
+                <button
+                  class="load-retry-btn"
+                  onClick={() => {
+                    window.location.reload();
+                  }}
+                >
+                  Reload
+                </button>
               </div>
             ) : (
               <div class="staking-grid">

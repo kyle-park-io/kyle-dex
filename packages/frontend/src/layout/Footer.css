@@ -79,3 +79,8 @@
   letter-spacing: 0.05em;
   opacity: 0.9;
 }
+
+/* The visitor counter did not answer: not the green of a live count */
+.online-label.online-unavailable {
+  color: var(--color-text-tertiary);
+}
