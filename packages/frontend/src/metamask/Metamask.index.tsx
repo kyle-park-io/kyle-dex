@@ -6,6 +6,7 @@ import { type MetamaskIndexProps } from './interfaces/component.interfaces';
 // metamask
 import { MetaMaskSDK, type SDKProvider } from '@metamask/sdk';
 import { globalState } from '../global/constants';
+import { nativeSymbol } from '../global/format-amount';
 
 const [isProcessing, setIsProcessing] = createSignal(false);
 
@@ -247,8 +248,8 @@ const MetamaskIndex: Component<MetamaskIndexProps> = (props): JSX.Element => {
                 chainId: '0x13882',
                 chainName: 'Amoy',
                 nativeCurrency: {
-                  name: 'Matic',
-                  symbol: 'MATIC',
+                  name: 'POL',
+                  symbol: nativeSymbol('amoy'), // POL, Amoy's gas token
                   decimals: 18,
                 },
                 rpcUrls: ['https://rpc-amoy.polygon.technology/'],

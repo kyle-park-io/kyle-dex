@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAmount, nativeSymbol } from '../src/global/format-amount.ts';
 
@@ -34,5 +35,18 @@ void test('a value that is not a whole number comes back unchanged', () => {
 void test('the native coin symbol follows the network', () => {
   assert.equal(nativeSymbol('hardhat'), 'ETH');
   assert.equal(nativeSymbol('sepolia'), 'ETH');
-  assert.equal(nativeSymbol('amoy'), 'MATIC');
+  // Polygon replaced MATIC with POL as the gas token; Amoy's is POL
+  // (docs.polygon.technology/pos/reference/rpc-endpoints, 2026-11-29).
+  assert.equal(nativeSymbol('amoy'), 'POL');
+});
+
+void test('MetaMask adds amoy with the symbol the account screen shows', () => {
+  const text = readFileSync(
+    new URL('../src/metamask/Metamask.index.tsx', import.meta.url),
+    'utf8',
+  );
+  const amoy = /chainName: 'Amoy',\s*nativeCurrency: \{([^}]*)\}/.exec(text);
+  assert.ok(amoy !== null, 'no Amoy entry in Metamask.index.tsx');
+  assert.match(amoy[1], /name: 'POL',\s*symbol: nativeSymbol\('amoy'\),/);
+  assert.doesNotMatch(text, /MATIC|Matic/);
 });
