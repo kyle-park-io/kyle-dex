@@ -52,7 +52,6 @@ echo "Building the frontend for the example backend"
     VITE_DEX_URL= \
     VITE_DEX_INGRESS_URL=/api/examples \
     VITE_DEX_ADMIN_ADDRESS="$(cd "$root" && example alice)" \
-    VITE_DEX_WETH_ADDRESS="$(cd "$root" && example WETH)" \
     npx vite build --base /dex-static/ --outDir "$root/$dir/frontend" \
     --emptyOutDir --logLevel warn
 )

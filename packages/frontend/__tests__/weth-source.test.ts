@@ -29,3 +29,30 @@ void test('no screen reads the hardhat WETH constant', () => {
     .map(([file, n, line]) => `${file}:${n}: ${line.trim()}`);
   assert.deepEqual(hits, []);
 });
+
+// The build-time WETH constant (VITE_DEX_WETH_ADDRESS, hardhat_weth_address)
+// was left to chart/Chart.data.ts alone, which no route imports. Neither the
+// constant nor that file is kept, and nothing that builds or documents the
+// frontend still sets or names them.
+void test('nothing sets or reads the build-time WETH address', () => {
+  const repo = new URL('../../../', import.meta.url).pathname;
+  const places = [
+    ...files(new URL('../src/', import.meta.url).pathname),
+    join(repo, 'script/setup'),
+    join(repo, 'script/server'),
+    join(repo, 'README.md'),
+    join(repo, 'packages/frontend/README.md'),
+    ...readdirSync(join(repo, 'scripts')).map((f) => join(repo, 'scripts', f)),
+  ];
+  const hits = places
+    .flatMap((file) =>
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .map((line, i) => [file.slice(repo.length), i + 1, line] as const)
+        .filter(([, , line]) =>
+          /VITE_DEX_WETH_ADDRESS|hardhat_weth_address|Chart\.data/.test(line),
+        ),
+    )
+    .map(([file, n, line]) => `${file}:${n}: ${line.trim()}`);
+  assert.deepEqual(hits, []);
+});
