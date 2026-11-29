@@ -1,5 +1,5 @@
 import { type Component, type JSX } from 'solid-js';
-import { createSignal, createEffect, onMount, For } from 'solid-js';
+import { createSignal, createEffect, onMount, onCleanup, For } from 'solid-js';
 import { useNavigate, useLocation } from '@solidjs/router';
 import { getClientList } from '../account/Account.axios';
 import {
@@ -559,6 +559,39 @@ const Header: Component = (): JSX.Element => {
     window.open(`${globalState.url}/dex/api-docs`);
   };
 
+  // The menu that holds About and Docs at 768 px and below, where the
+  // header has no room for the links (Header.css). It closes on Escape,
+  // on a tap or click outside it, and after a choice.
+  const [menuOpen, setMenuOpen] = createSignal(false);
+  let menuRoot: HTMLDivElement | undefined;
+  let menuButton: HTMLButtonElement | undefined;
+  let menuFirstItem: HTMLButtonElement | undefined;
+  const closeMenu = (refocus: boolean): void => {
+    setMenuOpen(false);
+    if (refocus) menuButton?.focus();
+  };
+  const toggleMenu = (): void => {
+    const open = !menuOpen();
+    setMenuOpen(open);
+    if (open) menuFirstItem?.focus();
+  };
+  const onMenuKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape' && menuOpen()) closeMenu(true);
+  };
+  const onOutside = (e: PointerEvent): void => {
+    if (menuOpen() && !(menuRoot?.contains(e.target as Node) ?? false)) {
+      closeMenu(false);
+    }
+  };
+  onMount(() => {
+    document.addEventListener('keydown', onMenuKey);
+    document.addEventListener('pointerdown', onOutside);
+  });
+  onCleanup(() => {
+    document.removeEventListener('keydown', onMenuKey);
+    document.removeEventListener('pointerdown', onOutside);
+  });
+
   // Get network display name
   const getNetworkDisplay = () => {
     const n = network();
@@ -643,6 +676,58 @@ const Header: Component = (): JSX.Element => {
                 </defs>
               </svg>
             </button>
+
+            {/* Menu: About and Docs at 768 px and below */}
+            <div class="header-menu header-dropdown" ref={menuRoot}>
+              <button
+                ref={menuButton}
+                type="button"
+                class="header-icon-btn header-menu-btn"
+                aria-label="Menu"
+                aria-expanded={menuOpen()}
+                aria-controls="header-menu-list"
+                onClick={toggleMenu}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </button>
+              <div
+                id="header-menu-list"
+                class="dropdown-content header-menu-list"
+                hidden={!menuOpen()}
+              >
+                <button
+                  ref={menuFirstItem}
+                  type="button"
+                  class="dropdown-item"
+                  onClick={() => {
+                    closeMenu(false);
+                    handleAboutClick();
+                  }}
+                >
+                  About
+                </button>
+                <button
+                  type="button"
+                  class="dropdown-item"
+                  onClick={() => {
+                    closeMenu(false);
+                    handleSwaggerClick();
+                  }}
+                >
+                  Docs
+                </button>
+              </div>
+            </div>
 
             {/* Navigation Links */}
             <nav class="header-nav">
@@ -740,12 +825,18 @@ const Header: Component = (): JSX.Element => {
 
             {/* Wallet Connection */}
             {!isLocal() && !isMetamaskConnected() && (
-              <button onClick={handleSetMetamask} class="header-connect-btn">
+              <button
+                onClick={handleSetMetamask}
+                class="header-connect-btn"
+                title="Connect Wallet"
+              >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="2" y="6" width="20" height="12" rx="2"/>
                   <path d="M22 10H2M6 14h4"/>
                 </svg>
-                Connect Wallet
+                {/* hidden at 768 px and below (Header.css), the icon and
+                    title stay */}
+                <span>Connect Wallet</span>
               </button>
             )}
 

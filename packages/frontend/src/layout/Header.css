@@ -56,6 +56,31 @@
   padding: 0 1rem;
 }
 
+/* Menu: holds About and Docs at 768 px and below, where .header-nav is
+   hidden. Hidden on wider screens, which show the links. */
+.header-menu {
+  display: none;
+}
+
+/* The global button padding (0.5rem 1rem) would leave 2 px of the 36 px
+   button for the icon. */
+.header-menu-btn {
+  padding: 0;
+}
+
+.header-menu-btn svg {
+  flex-shrink: 0;
+}
+
+.header-menu-list {
+  left: 0;
+  right: auto;
+}
+
+.header-menu-list[hidden] {
+  display: none;
+}
+
 /* Navigation */
 .header-nav {
   display: flex;
@@ -319,6 +344,10 @@
     display: none;
   }
 
+  .header-menu {
+    display: block;
+  }
+
   .header-title {
     font-size: 1rem;
     letter-spacing: 0.1em;
@@ -350,6 +379,12 @@
 @media (max-width: 640px) {
   .header-inner {
     gap: 0.5rem;
+  }
+
+  /* the menu button sits next to the logo; this keeps 360 px from
+     scrolling sideways */
+  .header-left {
+    gap: 0.25rem;
   }
 
   .header-right {
