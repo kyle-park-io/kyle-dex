@@ -19,6 +19,7 @@ import {
 import { ethers, type JsonRpcProvider, Interface, type Contract } from 'ethers';
 import { setTimeout } from 'timers/promises';
 import { createProvider } from './provider';
+import { AddressMap } from '../utils/address-map';
 
 @Injectable()
 export class HardhatRpcService implements RpcService, OnModuleInit {
@@ -49,11 +50,11 @@ export class HardhatRpcService implements RpcService, OnModuleInit {
     private readonly contractService: ContractService,
     private readonly fsService: FsService,
   ) {
-    this.interfaceByAddressMap = new Map<string, Interface>();
-    this.contractByAddressMap = new Map<string, Contract>();
-    this.contractNameMap = new Map<string, string>();
+    this.interfaceByAddressMap = new AddressMap<Interface>();
+    this.contractByAddressMap = new AddressMap<Contract>();
+    this.contractNameMap = new AddressMap<string>();
     this.contractAddressMap = new Map<string, string>();
-    this.contractEventListByAddressMap = new Map<string, string[]>();
+    this.contractEventListByAddressMap = new AddressMap<string[]>();
     this.currentDeployedContractList = [];
     this.tokenContractList = [];
     this.pairContractList = [];

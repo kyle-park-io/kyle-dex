@@ -74,11 +74,43 @@ export class FsService {
     fs.appendFileSync(`${this.dataPath}/${name}`, JSON.stringify(body) + '\n');
   };
 
+  // Data files are named by lowercase addresses (data/<network>/user/0x…ab/
+  // network.<network>.user.0x…ab.….json), as the cache keys are. A data/
+  // folder written before that has checksummed names (0x…Ab); it is read
+  // as it is, and the next write goes to the lowercase name. Nothing is
+  // moved or renamed.
+  private readonly fileToWrite = (path: string, name: string): string => {
+    const dir = `${this.dataPath}/${path.toLowerCase()}`;
+    fs.mkdirSync(dir, { recursive: true });
+    return `${dir}/${name.toLowerCase()}.json`;
+  };
+
+  // The file that holds path/name: the lowercase one, or else one whose
+  // folders and name differ from it only in case. undefined if neither.
+  private readonly storedFile = (
+    path: string,
+    name: string,
+  ): string | undefined => {
+    const lower = `${this.dataPath}/${path.toLowerCase()}/${name.toLowerCase()}.json`;
+    if (fs.existsSync(lower)) return lower;
+    let at = this.dataPath;
+    for (const part of [...path.split('/'), `${name}.json`]) {
+      if (!fs.existsSync(at)) return undefined;
+      const entry = fs
+        .readdirSync(at)
+        .find((e) => e.toLowerCase() === part.toLowerCase());
+      if (entry === undefined) return undefined;
+      at = `${at}/${entry}`;
+    }
+    return at;
+  };
+
   readArrayFromFile = async (path: string, name: string): Promise<any> => {
-    const data = fs.readFileSync(
-      `${this.dataPath}/${path}/${name}.json`,
-      'utf8',
-    );
+    const file = this.storedFile(path, name);
+    if (file === undefined) {
+      throw new Error(`no data file ${path}/${name}.json`);
+    }
+    const data = fs.readFileSync(file, 'utf8');
     const array = JSON.parse(data);
     return array;
   };
@@ -87,25 +119,23 @@ export class FsService {
   writePairListToFile = async (network: string, body: any): Promise<void> => {
     const path = `${network}/pair`;
     const name = `network.${network}.pairs.list`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       const data = await this.readArrayFromFile(path, name);
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, { recursive: true });
-
       const data: any[] = [];
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -120,7 +150,7 @@ export class FsService {
   ): Promise<void> => {
     const path = `${network}/pair`;
     const name = `network.${network}.pairs.current.reserve`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       // network.${}.pair.${}.index
       const index = cacheService.get(`network.${network}.pair.${pair}.index`);
       if (index === undefined) {
@@ -130,7 +160,7 @@ export class FsService {
       const data = await this.readArrayFromFile(path, name);
       data[Number(index)] = body;
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -142,13 +172,11 @@ export class FsService {
       );
       cacheService.set(name, JSON.stringify(data, null, 2));
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, { recursive: true });
-
       // TODO : check concurrency
       const data: any[] = [];
       data.push(body);
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -163,27 +191,25 @@ export class FsService {
   ): Promise<void> => {
     const path = `${network}/pair/sync`;
     const name = `network.${network}.pair.${pair}.event.sync`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       const data = await this.readArrayFromFile(path, name);
       data[0] = body;
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, { recursive: true });
-
       const data: any[] = [];
       data.push(body);
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -198,29 +224,25 @@ export class FsService {
   ): Promise<void> => {
     const path = `${network}/pair/all`;
     const name = `network.${network}.pair.${pair}.event.all`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       const data = await this.readArrayFromFile(path, name);
       data[0] = body;
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, {
-        recursive: true,
-      });
-
       const data: any[] = [];
       data.push(body);
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -235,29 +257,25 @@ export class FsService {
   ): Promise<void> => {
     const path = `${network}/user/${user}`;
     const name = `network.${network}.user.${user}.pairs.event.all`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       const data = await this.readArrayFromFile(path, name);
       data[0] = body;
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, {
-        recursive: true,
-      });
-
       const data: any[] = [];
       data.push(body);
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -273,27 +291,25 @@ export class FsService {
   ): Promise<void> => {
     const path = `${network}/user/${user}/pair`;
     const name = `network.${network}.user.${user}.pair.${pair}.event.all`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       const data = await this.readArrayFromFile(path, name);
       data[0] = body;
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, { recursive: true });
-
       const data: any[] = [];
       data.push(body);
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -308,29 +324,25 @@ export class FsService {
   ): Promise<void> => {
     const path = `${network}/token/all`;
     const name = `network.${network}.token.${token}.event.all`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       const data = await this.readArrayFromFile(path, name);
       data[0] = body;
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, {
-        recursive: true,
-      });
-
       const data: any[] = [];
       data.push(body);
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -345,29 +357,25 @@ export class FsService {
   ): Promise<void> => {
     const path = `${network}/user/${user}`;
     const name = `network.${network}.user.${user}.tokens.event.all`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       const data = await this.readArrayFromFile(path, name);
       data[0] = body;
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, {
-        recursive: true,
-      });
-
       const data: any[] = [];
       data.push(body);
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -383,27 +391,25 @@ export class FsService {
   ): Promise<void> => {
     const path = `${network}/user/${user}/token`;
     const name = `network.${network}.user.${user}.token.${token}.event.all`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       const data = await this.readArrayFromFile(path, name);
       data[0] = body;
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, { recursive: true });
-
       const data: any[] = [];
       data.push(body);
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -419,27 +425,25 @@ export class FsService {
   ): Promise<void> => {
     const path = `${network}/user/${user}/transfer/pair`;
     const name = `network.${network}.user.${user}.pair.${pair}.event.transfer`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       const data = await this.readArrayFromFile(path, name);
       data[0] = body;
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, { recursive: true });
-
       const data: any[] = [];
       data.push(body);
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -455,27 +459,25 @@ export class FsService {
   ): Promise<void> => {
     const path = `${network}/user/${user}/transfer/token`;
     const name = `network.${network}.user.${user}.token.${token}.event.transfer`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       const data = await this.readArrayFromFile(path, name);
       data[0] = body;
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, { recursive: true });
-
       const data: any[] = [];
       data.push(body);
       data.push(body);
 
       cacheService.set(name, JSON.stringify(data, null, 2));
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
@@ -491,21 +493,19 @@ export class FsService {
   ): Promise<void> => {
     const path = `${network}/user/${user}`;
     const name = `network.${network}.user.${user}.balancesOf`;
-    if (fs.existsSync(`${this.dataPath}/${path}/${name}.json`)) {
+    if (this.storedFile(path, name) !== undefined) {
       const data = await this.readArrayFromFile(path, name);
       data[index] = body;
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );
     } else {
-      fs.mkdirSync(`${this.dataPath}/${path}`, { recursive: true });
-
       const data: any[] = [];
       data.push(body);
       fs.writeFileSync(
-        `${this.dataPath}/${path}/${name}.json`,
+        this.fileToWrite(path, name),
         JSON.stringify(data, null, 2),
         'utf8',
       );

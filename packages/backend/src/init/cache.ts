@@ -1,5 +1,13 @@
 import NodeCache from 'node-cache';
 
+// Every key is lowercased when it is stored and when it is looked up. Keys
+// are network.<name>.<lowercase words>.<address or hash>…, and the same
+// address arrives checksummed from the chain (0x…A1) and lowercase from
+// MetaMask (0x…a1); both must name one entry.
+function normalKey(key: string): string {
+  return key.toLowerCase();
+}
+
 class CacheService {
   private readonly cache: NodeCache;
 
@@ -11,19 +19,21 @@ class CacheService {
   }
 
   get<T>(key: string): T | undefined {
-    return this.cache.get(key);
+    return this.cache.get(normalKey(key));
   }
 
   set<T>(key: string, value: T, ttl?: number): boolean {
     if (ttl === undefined) {
-      return this.cache.set(key, value, 0);
+      return this.cache.set(normalKey(key), value, 0);
     } else {
-      return this.cache.set(key, value, ttl);
+      return this.cache.set(normalKey(key), value, ttl);
     }
   }
 
   del(keys: string | string[]): number {
-    return this.cache.del(keys);
+    return this.cache.del(
+      Array.isArray(keys) ? keys.map(normalKey) : normalKey(keys),
+    );
   }
 
   flush(): void {

@@ -9,6 +9,7 @@ import { RpcService } from '../rpc/interfaces/rpc.interface';
 import { ConfigService } from '@nestjs/config';
 import { ethers, type JsonRpcProvider, type Wallet } from 'ethers';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { AddressMap } from '../utils/address-map';
 
 @Injectable()
 export class HardhatAccountService implements AccountService {
@@ -31,8 +32,8 @@ export class HardhatAccountService implements AccountService {
   ) {
     this.logger.log(this.config.kyle);
 
-    this.walletMap = new Map<string, Wallet>();
-    this.nameByAddressMap = new Map<string, string>();
+    this.walletMap = new AddressMap<Wallet>();
+    this.nameByAddressMap = new AddressMap<string>();
     this.addressBynameMap = new Map<string, string>();
     this.addressArray = [];
     const accountList = this.configService.get<AccountConfig[]>(

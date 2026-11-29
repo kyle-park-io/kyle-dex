@@ -471,6 +471,50 @@ const SEEDED_STATES: ScreenState[] = [
     },
   },
   {
+    screen: 'chart, account',
+    state:
+      'a pair, token and account looked up by lowercase address (as MetaMask gives it)',
+    check: async (call) => {
+      const pairs = list(
+        await call('POST', 'chart/getPairList', { network: 'hardhat' }),
+      );
+      // an example address whose checksum has capital letters
+      const pair = pairs
+        .map((p) => p.eventData.pair as string)
+        .find((a) => a !== a.toLowerCase());
+      expect(pair).toBeDefined();
+      const lower = (pair as string).toLowerCase();
+      for (const [route, body] of [
+        ['chart/getPairEventAll', { pairAddress: lower }],
+        ['chart/getPairProperty', { pairAddress: lower }],
+        ['chart/getPairReserveAll', { pairAddress: lower }],
+        [
+          'chart/getTokenEventAll',
+          { tokenAddress: EXAMPLE.tokenA.toLowerCase() },
+        ],
+        [
+          'chart/getClientPairEvent',
+          { userAddress: EXAMPLE.alice, pairAddress: lower },
+        ],
+      ] as const) {
+        const reply = await call('POST', route, {
+          network: 'hardhat',
+          ...body,
+        });
+        expect([route, reply.status]).toEqual([route, 201]);
+      }
+      const balance = await call('POST', 'token/balanceOf', {
+        network: 'hardhat',
+        contractAddress: EXAMPLE.tokenA.toLowerCase(),
+        address: EXAMPLE.alice,
+      });
+      expect(['token/balanceOf', balance.status]).toEqual([
+        'token/balanceOf',
+        201,
+      ]);
+    },
+  },
+  {
     screen: 'footer',
     state: 'visitor count',
     check: async (call) => {

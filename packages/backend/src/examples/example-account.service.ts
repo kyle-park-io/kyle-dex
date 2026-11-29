@@ -23,7 +23,7 @@ export class ExampleAccountService implements AccountService {
 
   private find(key: string): AccountAddress | undefined {
     return this.chain().chain.accounts.find(
-      (a) => a.address === key || a.name === key,
+      (a) => a.address.toLowerCase() === key.toLowerCase() || a.name === key,
     );
   }
 

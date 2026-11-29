@@ -8,6 +8,7 @@ import { RpcService } from '../rpc/interfaces/rpc.interface';
 import { ConfigService } from '@nestjs/config';
 import { ethers, type JsonRpcProvider, type Wallet } from 'ethers';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { AddressMap } from '../utils/address-map';
 
 @Injectable()
 export class AmoyAccountService implements AccountService {
@@ -26,8 +27,8 @@ export class AmoyAccountService implements AccountService {
     @Inject('CONFIG') private readonly config,
     @Inject('AmoyRpc') private readonly rpcService: RpcService,
   ) {
-    this.walletMap = new Map<string, Wallet>();
-    this.nameByAddressMap = new Map<string, string>();
+    this.walletMap = new AddressMap<Wallet>();
+    this.nameByAddressMap = new AddressMap<string>();
     this.addressBynameMap = new Map<string, string>();
 
     const accountList = this.configService.get<AccountConfig[]>(
