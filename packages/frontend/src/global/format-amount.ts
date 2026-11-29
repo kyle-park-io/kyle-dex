@@ -33,8 +33,9 @@ export function formatAmount(
   return negative && text !== '0' ? `-${text}` : text;
 }
 
-// The native coin's symbol on each network. Metamask.index.tsx adds amoy to
-// MetaMask with this symbol, so the wallet and the account screen agree.
+// The native coin's symbol on each network. metamask/add-chain-params.ts
+// adds amoy to MetaMask with this symbol, so the wallet and the account
+// screen agree.
 // Amoy's gas token is POL: Polygon replaced MATIC with POL as the gas and
 // staking token, and lists Amoy (chain ID 80002) with "Gas token POL"
 // (https://docs.polygon.technology/pos/reference/rpc-endpoints and

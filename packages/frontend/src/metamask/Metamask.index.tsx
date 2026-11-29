@@ -6,7 +6,7 @@ import { type MetamaskIndexProps } from './interfaces/component.interfaces';
 // metamask
 import { MetaMaskSDK, type SDKProvider } from '@metamask/sdk';
 import { globalState } from '../global/constants';
-import { nativeSymbol } from '../global/format-amount';
+import { addChainParams } from './add-chain-params';
 
 const [isProcessing, setIsProcessing] = createSignal(false);
 
@@ -219,49 +219,13 @@ const MetamaskIndex: Component<MetamaskIndexProps> = (props): JSX.Element => {
   }
 
   async function addNetwork(): Promise<void> {
+    const params = addChainParams(props.network);
+    if (params === undefined) return;
     try {
-      switch (props.network) {
-        case 'sepolia': {
-          await provider()?.request({
-            method: 'wallet_addEthereumChain',
-            params: [
-              {
-                chainId: '0xaa36a7',
-                chainName: 'Sepolia',
-                nativeCurrency: {
-                  name: 'Ether',
-                  symbol: 'ETH',
-                  decimals: 18,
-                },
-                rpcUrls: ['https://rpc.sepolia.org'],
-                blockExplorerUrls: ['https://sepolia.etherscan.io/'],
-              },
-            ],
-          });
-          break;
-        }
-        case 'amoy': {
-          await provider()?.request({
-            method: 'wallet_addEthereumChain',
-            params: [
-              {
-                chainId: '0x13882',
-                chainName: 'Amoy',
-                nativeCurrency: {
-                  name: 'POL',
-                  symbol: nativeSymbol('amoy'), // POL, Amoy's gas token
-                  decimals: 18,
-                },
-                rpcUrls: ['https://rpc-amoy.polygon.technology/'],
-                blockExplorerUrls: ['https://www.oklink.com/amoy/'],
-              },
-            ],
-          });
-          break;
-        }
-        default:
-          break;
-      }
+      await provider()?.request({
+        method: 'wallet_addEthereumChain',
+        params: [params],
+      });
     } catch (err) {
       console.error('Failed to switch network', err);
     }

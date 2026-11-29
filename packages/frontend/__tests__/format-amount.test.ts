@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { formatAmount, nativeSymbol } from '../src/global/format-amount.ts';
+import { addChainParams } from '../src/metamask/add-chain-params.ts';
 
 void test('an account balance in wei reads in ETH', () => {
   // example-alice on the example hardhat chain
@@ -41,12 +42,16 @@ void test('the native coin symbol follows the network', () => {
 });
 
 void test('MetaMask adds amoy with the symbol the account screen shows', () => {
+  const amoy = addChainParams('amoy');
+  assert.ok(amoy !== undefined, 'addChainParams has no amoy entry');
+  assert.deepEqual(amoy.nativeCurrency, {
+    name: 'POL',
+    symbol: nativeSymbol('amoy'),
+    decimals: 18,
+  });
   const text = readFileSync(
-    new URL('../src/metamask/Metamask.index.tsx', import.meta.url),
+    new URL('../src/metamask/add-chain-params.ts', import.meta.url),
     'utf8',
   );
-  const amoy = /chainName: 'Amoy',\s*nativeCurrency: \{([^}]*)\}/.exec(text);
-  assert.ok(amoy !== null, 'no Amoy entry in Metamask.index.tsx');
-  assert.match(amoy[1], /name: 'POL',\s*symbol: nativeSymbol\('amoy'\),/);
   assert.doesNotMatch(text, /MATIC|Matic/);
 });
