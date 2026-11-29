@@ -384,6 +384,17 @@ export class ExampleChainProvider extends JsonRpcProvider {
             ? MaxUint256
             : 0n,
         ];
+      case 'Token.transfer': {
+        // kyle-project-contracts' Token is OpenZeppelin's ERC20 (5.3.0 in
+        // its yarn.lock), whose _update runs "revert
+        // ERC20InsufficientBalance(from, fromBalance, value)" when the
+        // sender has too little (contracts/token/ERC20/ERC20.sol line 189
+        // at v5.3.0, read 2026-11-29).
+        if (this.balance(address, from) < a[1]) {
+          throw new Revert('ERC20InsufficientBalance');
+        }
+        return [true];
+      }
       case 'Token.approve':
       case 'WETH.approve':
       case 'Pair.approve':

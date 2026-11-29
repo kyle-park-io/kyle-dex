@@ -37,6 +37,8 @@ export const ARTIFACT_ABIS: Record<string, string[]> = {
     'function balanceOf(address account) view returns (uint256)',
     'function allowance(address owner, address spender) view returns (uint256)',
     'function approve(address spender, uint256 value) returns (bool)',
+    // scripts/dev/*.sh hand tokens to the user with transfer
+    'function transfer(address to, uint256 value) returns (bool)',
   ],
   WETH: [
     'function balanceOf(address account) view returns (uint256)',

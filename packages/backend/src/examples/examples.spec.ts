@@ -4,9 +4,11 @@
 // frontend screens tell apart. A screen state with no example fails here.
 // Adding a state to a screen means adding it to SEEDED_STATES or EMPTY_STATES
 // and to the example history.
+import { execFile } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { promisify } from 'util';
 import { type INestApplication } from '@nestjs/common';
 import { EXAMPLE } from './example-history';
 
@@ -28,6 +30,8 @@ type Call = (
 ) => Promise<Reply>;
 
 const E18 = 10n ** 18n;
+const BACKEND = path.resolve(__dirname, '..', '..');
+const execFileAsync = promisify(execFile);
 
 // The deadline the swap and staking screens send (frontend
 // src/dex/services/deadline.ts).
@@ -580,6 +584,7 @@ const EMPTY_STATES: ScreenState[] = [
 interface Running {
   app: INestApplication;
   call: Call;
+  base: string;
   dir: string;
   seedAgain: () => Promise<unknown>;
   stop: () => Promise<void>;
@@ -636,6 +641,7 @@ async function startExampleBackend(mode: 'seed' | 'empty'): Promise<Running> {
     running = {
       app,
       call,
+      base,
       dir,
       seedAgain: async () => await seedExamples(app),
       stop: async () => {
@@ -671,6 +677,50 @@ describe.each([
       await s.check(running.call);
     },
   );
+
+  // scripts/dev/dex.sh sends the requests the screens send (network,
+  // userAddress, contractAddress, a deadline 20 minutes ahead). Against the
+  // seeded example every one of its 13 submits must succeed.
+  it('runs the dev scripts (scripts/dev/dex.sh) without a failed submit', async () => {
+    if (mode === 'empty') return; // no pairs to add liquidity to
+    const run = await execFileAsync(
+      'bash',
+      [path.join(BACKEND, 'scripts', 'dev', 'dex.sh')],
+      {
+        env: {
+          ...process.env,
+          DEX_API_URL: running.base,
+          DEX_ADMIN: 'example-alice',
+          DEX_USER: 'example-bob',
+          DEX_SLEEP: '0',
+        },
+        timeout: 60_000,
+      },
+    ).catch((err: { stdout?: string; stderr?: string; message: string }) => {
+      throw new Error(`${err.message}\n${err.stdout ?? ''}${err.stderr ?? ''}`);
+    });
+    const lines = run.stdout.trim().split('\n');
+    expect(lines.map((l) => l.split(' ').slice(0, 2).join(' '))).toEqual(
+      [
+        ...['transfer', 'transfer', 'approve', 'approve', 'addLiquidity'],
+        ...['transfer', 'transfer', 'approve', 'approve', 'addLiquidity'],
+        'swapExactTokensForTokens',
+      ].map((fn) => `${fn} 201`),
+    );
+    for (const line of lines) {
+      expect(JSON.parse(line.split(' ').slice(2).join(' ')).example).toBe(true);
+    }
+    // a transfer from an account with no tokens reverts as ERC20 does
+    const empty = await running.call('POST', 'common/submit', {
+      network: 'hardhat',
+      userAddress: EXAMPLE.carol,
+      contractAddress: EXAMPLE.tokenA,
+      function: 'transfer',
+      args: [EXAMPLE.bob, '1'],
+    });
+    expectStatus(empty, 500);
+    expect(empty.body.message).toContain('ERC20InsufficientBalance');
+  }, 60_000);
 
   it('seeds only a store with no data', async () => {
     if (mode === 'empty') {
