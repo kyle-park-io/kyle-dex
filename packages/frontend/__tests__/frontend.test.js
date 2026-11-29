@@ -1,7 +1,7 @@
-'use strict';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import frontend from '../lib/frontend.js';
 
-const frontend = require('..');
-const assert = require('assert').strict;
-
-assert.strictEqual(frontend(), 'Hello from frontend');
-console.info('frontend tests passed');
+test('the lerna placeholder module answers', () => {
+  assert.strictEqual(frontend(), 'Hello from frontend');
+});

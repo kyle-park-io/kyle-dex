@@ -28,7 +28,7 @@
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"test/**/*.{ts,tsx}\"",
     "lint": "eslint \"{src,apps,libs,test}/**/*.{ts,tsx}\" --fix",
     "preview": "vite preview",
-    "test": "node ./__tests__/frontend.test.js"
+    "test": "node --test \"__tests__/*.test.*\""
   },
   "dependencies": {
     "@metamask/sdk": "^0.14.1",
