@@ -22,9 +22,6 @@ const NotFoundPage = lazy(() => import('./components/404/NotFoundPage'));
 // test - lazy loaded
 const Test = lazy(() => import('./test/Test'));
 
-// utils
-import Resize from './utils/Resize';
-
 // default
 import { globalState } from './global/constants';
 function initializeLocalStorage(): void {
@@ -83,8 +80,6 @@ if (root != null) {
             <Footer></Footer>
           </div>
         </Router>
-        {/* resize */}
-        <Resize />
       </div>
     ),
     root,

@@ -43,7 +43,7 @@
 /* Grid Layout */
 .staking-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
 }
 
@@ -285,7 +285,7 @@
 
 .reserves-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
   margin-top: 0.5rem;
 }
@@ -309,6 +309,7 @@
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-accent-green);
+  overflow-wrap: anywhere;
 }
 
 .no-pool {
@@ -474,7 +475,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  min-width: 200px;
+  min-width: min(200px, 100%);
   padding-top: 1.5rem;
 }
 
@@ -492,7 +493,7 @@
 /* Results Grid (for full width) */
 .results-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
 }
 
@@ -705,11 +706,11 @@
 /* Responsive */
 @media (max-width: 1024px) {
   .staking-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .results-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .add-liquidity-form {
@@ -764,4 +765,16 @@
 .staking-error .load-retry-btn:hover {
   background-color: var(--color-bg-tertiary);
   border-color: var(--color-border-secondary);
+}
+
+/* Phone width: a long address in a select or a value cell is cut or wraps
+   inside its own box, so the card stays as wide as the screen. */
+.staking-card {
+  min-width: 0;
+}
+
+.staking-card select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
 }

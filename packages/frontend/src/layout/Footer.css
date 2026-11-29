@@ -84,3 +84,19 @@
 .online-label.online-unavailable {
   color: var(--color-text-tertiary);
 }
+
+/* Phone width: the Telegram link keeps its icon and title, and the
+   copyright drops "All rights reserved." so the footer stays one row. */
+@media (max-width: 575.98px) {
+  .footer-rights {
+    display: none;
+  }
+
+  .telegram-link span {
+    display: none;
+  }
+
+  .telegram-link {
+    padding: 0.375rem;
+  }
+}

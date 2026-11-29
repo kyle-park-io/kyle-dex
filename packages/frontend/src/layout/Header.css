@@ -48,11 +48,12 @@
   display: block;
 }
 
-/* Center Section */
+/* Center Section: a flex item between the two sides (left and right both
+   grow from zero), so it sits in the middle while both sides fit and moves
+   aside instead of running under the buttons when they do not. */
 .header-center {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  flex: 0 0 auto;
+  padding: 0 1rem;
 }
 
 /* Navigation */
@@ -83,7 +84,9 @@
 .header-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.75rem;
+  flex: 1;
 }
 
 /* Dropdown */
@@ -321,7 +324,6 @@
     letter-spacing: 0.1em;
   }
 
-  .header-network-btn span,
   .header-account-btn span {
     display: none;
   }
@@ -332,6 +334,39 @@
 
   .header-connect-btn {
     padding: 0.5rem;
+  }
+}
+
+/* Below 1024 px the title no longer fits between the buttons, and the logo
+   button already leads home. */
+@media (max-width: 1023.98px) {
+  .header-center {
+    display: none;
+  }
+}
+
+/* Phone width: the network keeps its name, and the Account and Balance
+   buttons keep their icons and titles, so the header fits 360 px. */
+@media (max-width: 640px) {
+  .header-inner {
+    gap: 0.5rem;
+  }
+
+  .header-right {
+    gap: 0.25rem;
+  }
+
+  .header-text-btn span {
+    display: none;
+  }
+
+  .header-text-btn {
+    padding: 0.5rem;
+  }
+
+  .header-network-btn,
+  .header-account-btn {
+    padding: 0.5rem 0.625rem;
   }
 }
 

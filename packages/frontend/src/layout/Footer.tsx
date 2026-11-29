@@ -42,22 +42,25 @@ const Footer: Component = (): JSX.Element => {
     <>
       <Container fluid class="tw-h-full">
         <Row class="tw-items-center tw-h-full">
+          {/* Below 576 px the right column takes the width it needs and the
+              copyright gets the rest, so the two cannot overlap. */}
           <Col
             lg={6}
             md={6}
             sm={6}
-            xs={6}
+            xs={true}
             class="tw-flex tw-items-center tw-justify-start tw-h-full tw-pl-4"
           >
             <footer class="footer-copyright">
-              <span>© 2025 kyle-park-io. All rights reserved.</span>
+              <span>© 2025 kyle-park-io.</span>{' '}
+              <span class="footer-rights">All rights reserved.</span>
             </footer>
           </Col>
           <Col
             lg={6}
             md={6}
             sm={6}
-            xs={6}
+            xs="auto"
             class="tw-flex tw-justify-end tw-items-center tw-h-full tw-gap-4 tw-pr-4"
           >
             {/* Online Status */}
@@ -88,6 +91,7 @@ const Footer: Component = (): JSX.Element => {
                 handleTelegramClick();
               }}
               class="telegram-link"
+              title="@kyleparkio on Telegram"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
