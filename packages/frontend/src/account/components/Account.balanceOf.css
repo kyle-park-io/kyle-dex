@@ -115,7 +115,10 @@
 }
 
 .balance-item-amount {
+  flex-shrink: 0;
+  max-width: 55%;
   text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .balance-value {

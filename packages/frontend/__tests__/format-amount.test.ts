@@ -9,6 +9,14 @@ void test('an account balance in wei reads in ETH', () => {
   assert.equal(formatAmount('0'), '0');
 });
 
+void test('a 24-digit token balance reads as a short number', () => {
+  // example-alice's tokenA balance, which the Balance panel printed raw
+  assert.equal(formatAmount('909731547103417312054961'), '909,731.5471');
+  assert.equal(formatAmount('250000000000000000000000'), '250,000');
+  // an LP balance
+  assert.equal(formatAmount('1999999999999999000'), '1.9999');
+});
+
 void test('decimals are cut, not rounded up', () => {
   assert.equal(formatAmount('1999999999999999999'), '1.9999');
 });

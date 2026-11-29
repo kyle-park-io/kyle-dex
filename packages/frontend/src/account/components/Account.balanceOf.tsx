@@ -4,6 +4,7 @@ import { Offcanvas } from 'solid-bootstrap';
 import { type AccountBalanceOfProps } from '../interfaces/component.interface';
 import { getClientBalanceOf } from '../Account.axios';
 import { globalState } from '../../global/constants';
+import { formatAmount } from '../../global/format-amount';
 import axios from 'axios';
 
 import './Account.balanceOf.css';
@@ -150,7 +151,12 @@ const AccountBalanceOf: Component<AccountBalanceOfProps> = (
                         </span>
                       </div>
                       <div class="balance-item-amount">
-                        <span class="balance-value">{value.balanceOf}</span>
+                        <span
+                          class="balance-value"
+                          title={`${value.balanceOf} base units`}
+                        >
+                          {formatAmount(value.balanceOf)}
+                        </span>
                       </div>
                     </div>
                   ))}
