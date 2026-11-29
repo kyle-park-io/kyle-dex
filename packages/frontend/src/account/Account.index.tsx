@@ -5,6 +5,7 @@ import axios from 'axios';
 import { getClient } from './Account.axios';
 import { type AccountInfo } from './interfaces/component.interface';
 import { globalState } from '../global/constants';
+import { formatAmount, nativeSymbol } from '../global/format-amount';
 
 import './Account.css';
 
@@ -172,9 +173,14 @@ const AccountIndex: Component = (): JSX.Element => {
                       </div>
                       <div class="detail-item highlight">
                         <span class="detail-label">Balance</span>
-                        <span class="detail-value balance">
-                          {account()?.balance}
-                          <span class="currency">ETH</span>
+                        <span
+                          class="detail-value balance"
+                          title={`${account()?.balance ?? ''} wei`}
+                        >
+                          {formatAmount(account()?.balance)}
+                          <span class="currency">
+                            {nativeSymbol(params.network)}
+                          </span>
                         </span>
                       </div>
                     </div>

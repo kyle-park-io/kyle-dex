@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { formatAmount, nativeSymbol } from '../src/global/format-amount.ts';
+
+void test('an account balance in wei reads in ETH', () => {
+  // example-alice on the example hardhat chain
+  assert.equal(formatAmount('100000000000000000000'), '100');
+  assert.equal(formatAmount('25000000000000000000'), '25');
+  assert.equal(formatAmount('0'), '0');
+});
+
+void test('decimals are cut, not rounded up', () => {
+  assert.equal(formatAmount('1999999999999999999'), '1.9999');
+});
+
+void test('a balance too small to show is not shown as zero', () => {
+  assert.equal(formatAmount('1000'), '< 0.0001');
+  assert.equal(formatAmount('100000000000000'), '0.0001');
+});
+
+void test('a value that is not a whole number comes back unchanged', () => {
+  assert.equal(formatAmount(undefined), '');
+  assert.equal(formatAmount('not a number'), 'not a number');
+});
+
+void test('the native coin symbol follows the network', () => {
+  assert.equal(nativeSymbol('hardhat'), 'ETH');
+  assert.equal(nativeSymbol('sepolia'), 'ETH');
+  assert.equal(nativeSymbol('amoy'), 'MATIC');
+});
