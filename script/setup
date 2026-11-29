@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Run after a fresh clone, or to reset the example data. The name and role
+# follow GitHub's Scripts to Rule Them All (script/setup).
+#
+# Installs the dependencies, builds the backend, builds the frontend for the
+# example backend, and writes .work/examples/ from scratch:
+#   .work/examples/frontend/  the frontend build, served at /dex-static
+#   .work/examples/backend/   the folder the backend runs in: config/*.yaml
+#                             from the repo, an example config-prod/prod.yaml
+#                             (example:// RPC URLs, no keys), example
+#                             artifacts/*.json and an empty data/
+# The example data itself goes in when script/server starts the backend,
+# because the backend keeps chain data in memory. Nothing here reads
+# config-prod/, artifacts/ or data/ of packages/backend.
+#
+# DEX_EXAMPLES_PORT sets the port written into the example config (4345).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+
+if [[ $# -gt 0 ]]; then
+  echo "usage: script/setup   (script/server --empty starts without example data)" >&2
+  exit 2
+fi
+for tool in node yarn; do
+  if ! command -v "$tool" >/dev/null; then
+    echo "$tool is not on PATH. Install Node.js and Yarn 1 (package.json packageManager), then run script/setup again." >&2
+    exit 1
+  fi
+done
+port="${DEX_EXAMPLES_PORT:-4345}"
+
+echo "Installing dependencies (yarn install --frozen-lockfile)"
+yarn install --frozen-lockfile --silent --non-interactive
+
+echo "Building the backend"
+(cd packages/backend && yarn -s build)
+
+dir=.work/examples
+rm -rf "$dir"
+mkdir -p "$dir"
+
+example() {
+  node -e "console.log(require('./packages/backend/dist/examples/example-history').EXAMPLE.$1)"
+}
+
+echo "Building the frontend for the example backend"
+(
+  cd packages/frontend
+  yarn -s tsc
+  VITE_DEX_API_URL=/api \
+    VITE_DEX_URL= \
+    VITE_DEX_INGRESS_URL=/api/examples \
+    VITE_DEX_ADMIN_ADDRESS="$(cd "$root" && example alice)" \
+    VITE_DEX_WETH_ADDRESS="$(cd "$root" && example WETH)" \
+    npx vite build --base /dex-static/ --outDir "$root/$dir/frontend" \
+    --emptyOutDir --logLevel warn
+)
+
+node packages/backend/dist/examples/write-example-inputs.js "$dir/backend" "$port"
+ln -s ../frontend "$dir/backend/build"

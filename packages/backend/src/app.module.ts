@@ -22,6 +22,9 @@ import { MetamaskModule } from './blockChain/metamask/metamask.module';
 // api
 import { ApiModule } from './api/api.module';
 import path from 'path';
+// example mode (script/server)
+import { ExampleModule } from './examples/example.module';
+import { exampleModeFromEnv } from './examples/example-chain';
 
 @Module({
   imports: [
@@ -53,6 +56,8 @@ import path from 'path';
     ApiModule,
     // metamask
     MetamaskModule,
+    // example mode: only when script/server sets DEX_EXAMPLES
+    ...(exampleModeFromEnv() !== null ? [ExampleModule] : []),
   ],
 })
 export class AppModule implements NestModule {

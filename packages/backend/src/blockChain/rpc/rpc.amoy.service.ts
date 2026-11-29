@@ -15,8 +15,9 @@ import {
   type TokenContractType,
   type PairContractType,
 } from './types/types';
-import { ethers, JsonRpcProvider, Interface, type Contract } from 'ethers';
+import { ethers, type JsonRpcProvider, Interface, type Contract } from 'ethers';
 import { setTimeout } from 'timers/promises';
+import { createProvider } from './provider';
 
 @Injectable()
 export class AmoyRpcService implements RpcService, OnModuleInit {
@@ -71,7 +72,7 @@ export class AmoyRpcService implements RpcService, OnModuleInit {
     }
     this.wss = wss;
 
-    this.provider = new JsonRpcProvider(this.https);
+    this.provider = createProvider(this.https);
     this.isConnected = false;
   }
 
@@ -84,7 +85,7 @@ export class AmoyRpcService implements RpcService, OnModuleInit {
   }
 
   getProvider(): JsonRpcProvider {
-    return new JsonRpcProvider(this.getRpc());
+    return createProvider(this.getRpc());
   }
 
   // contract

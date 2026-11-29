@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { Module, type LoggerService } from '@nestjs/common';
+import {
+  Module,
+  type FactoryProvider,
+  type LoggerService,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 import { HardhatAccountService } from './account.hardhat.service';
@@ -10,6 +14,35 @@ import { HardhatRpcService } from '../rpc/rpc.hardhat.service';
 import { SepoliaRpcService } from '../rpc/rpc.sepolia.service';
 import { AmoyRpcService } from '../rpc/rpc.amoy.service';
 import { RpcModule } from '../rpc/rpc.module';
+import { type RpcService } from '../rpc/interfaces/rpc.interface';
+import { ExampleAccountService } from '../../examples/example-account.service';
+import { exampleModeFromEnv } from '../../examples/example-chain';
+
+// Example mode (script/server) swaps in accounts without private keys.
+function accountProvider(
+  token: string,
+  rpcToken: string,
+  RealService: new (
+    configService: ConfigService,
+    logger: LoggerService,
+    config: unknown,
+    rpcService: RpcService,
+  ) => unknown,
+): FactoryProvider {
+  return {
+    provide: token,
+    useFactory: (
+      configService: ConfigService,
+      logger: LoggerService,
+      config: unknown,
+      rpcService: RpcService,
+    ) =>
+      exampleModeFromEnv() !== null
+        ? new ExampleAccountService(rpcService)
+        : new RealService(configService, logger, config, rpcService),
+    inject: [ConfigService, WINSTON_MODULE_NEST_PROVIDER, 'CONFIG', rpcToken],
+  };
+}
 
 @Module({
   imports: [RpcModule],
@@ -37,9 +70,9 @@ import { RpcModule } from '../rpc/rpc.module';
     // { provide: 'HardhatRpc', useClass: HardhatRpcService },
     // { provide: 'SepoliaRpc', useClass: SepoliaRpcService },
     // { provide: 'AmoyRpc', useClass: AmoyRpcService },
-    { provide: 'HardhatAccount', useClass: HardhatAccountService },
-    { provide: 'SepoliaAccount', useClass: SepoliaAccountService },
-    { provide: 'AmoyAccount', useClass: AmoyAccountService },
+    accountProvider('HardhatAccount', 'HardhatRpc', HardhatAccountService),
+    accountProvider('SepoliaAccount', 'SepoliaRpc', SepoliaAccountService),
+    accountProvider('AmoyAccount', 'AmoyRpc', AmoyAccountService),
   ],
   exports: ['CONFIG', 'HardhatAccount', 'SepoliaAccount', 'AmoyAccount'],
 })

@@ -16,8 +16,9 @@ import {
   type TokenContractType,
   type PairContractType,
 } from './types/types';
-import { ethers, JsonRpcProvider, Interface, type Contract } from 'ethers';
+import { ethers, type JsonRpcProvider, Interface, type Contract } from 'ethers';
 import { setTimeout } from 'timers/promises';
+import { createProvider } from './provider';
 
 @Injectable()
 export class HardhatRpcService implements RpcService, OnModuleInit {
@@ -73,7 +74,7 @@ export class HardhatRpcService implements RpcService, OnModuleInit {
     }
     this.ws = ws;
 
-    this.provider = new JsonRpcProvider(this.http);
+    this.provider = createProvider(this.http);
     this.isConnected = false;
   }
 
@@ -86,7 +87,7 @@ export class HardhatRpcService implements RpcService, OnModuleInit {
   }
 
   getProvider(): JsonRpcProvider {
-    return new JsonRpcProvider(this.getRpc());
+    return createProvider(this.getRpc());
   }
 
   // contract

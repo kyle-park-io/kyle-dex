@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Runs the DEX (backend and frontend on one port) with example data and no
+# outside connection: no chain RPC, no wallet, no visitor counter, no
+# config-prod/ or artifacts/. The name and role follow GitHub's Scripts to
+# Rule Them All (script/server).
+#   script/server           example chain with pairs, trades and accounts
+#   script/server --empty   the same contracts with nothing traded yet
+# It runs script/setup first, so every start has a new store and times
+# counted back from now. The port is DEX_EXAMPLES_PORT (default 4345).
+#
+# Example networks: hardhat has the data, sepolia has no contracts, and the
+# amoy RPC is down. Sepolia and amoy screens that need MetaMask do not work
+# here (README, "Run with example data").
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+case "${1:-}" in
+  "") mode=seed ;;
+  --empty) mode=empty ;;
+  *)
+    echo "usage: script/server [--empty]" >&2
+    exit 2
+    ;;
+esac
+
+script/setup
+port="${DEX_EXAMPLES_PORT:-4345}"
+echo "Open http://127.0.0.1:$port/dex (example data: $mode). Stop with Ctrl+C."
+cd .work/examples/backend
+DEX_EXAMPLES="$mode" NODE_ENV=development exec node ../../../packages/backend/dist/main.js
