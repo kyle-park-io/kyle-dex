@@ -12,3 +12,9 @@ export function processedEventKey(
 ): string {
   return `network.${network}.${contractAddress}.${txHash}.log.${logIndex}`;
 }
+
+// The value of a processed-event key while processEvent runs. handleEvent
+// sets it before processing, so a copy of the log delivered during the
+// processing is skipped. processEvent replaces it with the block time when
+// it finishes and deletes it when it fails, so a later copy is processed.
+export const EVENT_IN_PROGRESS = 'in progress';

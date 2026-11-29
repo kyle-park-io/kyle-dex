@@ -19,7 +19,7 @@ import {
   ZeroAddress,
 } from 'ethers';
 import cacheService from '../../../init/cache';
-import { processedEventKey } from './processed-event-key';
+import { EVENT_IN_PROGRESS, processedEventKey } from './processed-event-key';
 
 @Injectable()
 export class HardhatEventListenerService implements OnModuleInit {
@@ -166,19 +166,17 @@ export class HardhatEventListenerService implements OnModuleInit {
       if (log === null) {
         throw new Error('wrong matching event <-> data');
       }
-      // check tx cache
-      if (
-        cacheService.get(
-          processedEventKey(
-            this.network,
-            payload.log.address,
-            txHash,
-            logIndex,
-          ),
-        ) !== undefined
-      ) {
+      // check tx cache: the key is set while the log is being processed
+      // too, so a copy delivered before the first one finishes is skipped
+      const key = processedEventKey(
+        this.network,
+        payload.log.address,
+        txHash,
+        logIndex,
+      );
+      if (cacheService.get(key) !== undefined) {
         this.logger.log(
-          'already processed event: ',
+          'already processed or being processed event: ',
           log.name,
           payload.log.address,
           txHash,
@@ -186,6 +184,7 @@ export class HardhatEventListenerService implements OnModuleInit {
         );
         return Promise.resolve();
       }
+      cacheService.set(key, EVENT_IN_PROGRESS);
 
       const processed = this.processEvent(
         payload.log.address,
@@ -1071,6 +1070,10 @@ export class HardhatEventListenerService implements OnModuleInit {
     } catch (err) {
       // TODO: Design and implement an asynchronous event handler
       this.logger.error(err);
+      // let a copy of the log delivered later process it again
+      cacheService.del(
+        processedEventKey(this.network, contractAddress, txHash, logIndex),
+      );
       // throw err;
     }
   }
