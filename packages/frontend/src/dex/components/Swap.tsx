@@ -18,8 +18,11 @@ import {
 import { globalState } from '../../global/constants';
 import { estimateSwapRatio } from '../axios/Dex.axios.utils';
 import { submit, submitWithETH } from '../axios/Dex.axios.submit';
-import axios from 'axios';
 import { loadFailureMessage } from '../services/load-failure';
+import {
+  submitFailureMessage,
+  type SubmitStage,
+} from '../services/submit-failure';
 import { ethers } from 'ethers';
 
 import './Swap.css';
@@ -414,6 +417,7 @@ export const Swap: Component = (): JSX.Element => {
   const [isResult, setIsResult] = createSignal(false);
   const [result, setResult] = createSignal('');
   const [goChart, setGoChart] = createSignal(false);
+  const [submitting, setSubmitting] = createSignal(false);
 
   const handleCancel = (): void => {
     if (isResult()) {
@@ -431,10 +435,12 @@ export const Swap: Component = (): JSX.Element => {
   };
 
   const handleSubmitR = async (): Promise<void> => {
+    let stage: SubmitStage = 'prepare';
     try {
       setIsResult(false);
       setResult('');
       setGoChart(false);
+      setSubmitting(true);
 
       const network = localStorage.getItem('network') as string;
       const address = localStorage.getItem('address') as string;
@@ -442,6 +448,7 @@ export const Swap: Component = (): JSX.Element => {
 
       if (inputsR()[0] === globalState.hardhat_weth_address) {
         // ETH swap - no approve needed
+        stage = 'main';
         const result = await submitWithETH(api, {
           network,
           userAddress: address,
@@ -457,6 +464,7 @@ export const Swap: Component = (): JSX.Element => {
         const maxApproval = ethers.MaxUint256.toString();
         
         // Approve router to spend input token
+        stage = 'approval';
         await submit(api, {
           network,
           userAddress: address,
@@ -467,6 +475,7 @@ export const Swap: Component = (): JSX.Element => {
         console.log('Approve completed');
         
         // Then swap
+        stage = 'main';
         const result = await submit(api, {
           network,
           userAddress: address,
@@ -481,12 +490,10 @@ export const Swap: Component = (): JSX.Element => {
       setResult('Transaction successfully completed!\nPlease check the chart');
       setGoChart(true);
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        if (err.response?.status === 500) {
-          setIsResult(true);
-          setResult(err.response.data.message);
-        }
-      }
+      setIsResult(true);
+      setResult(submitFailureMessage(err, 'swap', stage));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -875,7 +882,11 @@ export const Swap: Component = (): JSX.Element => {
               )}
             </div>
             <div class="modal-footer">
-              {!isResult() ? (
+              {submitting() ? (
+                <button class="modal-btn confirm" disabled>
+                  Swapping…
+                </button>
+              ) : !isResult() ? (
                 <>
                   <button class="modal-btn cancel" onClick={handleCancel}>Cancel</button>
                   <button class="modal-btn confirm" onClick={() => void handleSubmitR()}>

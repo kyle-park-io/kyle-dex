@@ -25,6 +25,10 @@ import {
 import { globalState } from '../../global/constants';
 import axios from 'axios';
 import { loadFailureMessage } from '../services/load-failure';
+import {
+  submitFailureMessage,
+  type SubmitStage,
+} from '../services/submit-failure';
 import { ethers } from 'ethers';
 
 import './Staking.css';
@@ -38,6 +42,7 @@ const [apiErr, setApiErr] = createSignal('');
 const [isResult, setIsResult] = createSignal(false);
 const [goChart, setGoChart] = createSignal(false);
 const [result, setResult] = createSignal('');
+const [submitting, setSubmitting] = createSignal(false);
 
 const [pairs, setPairs] = createSignal<any[]>([]);
 const [tokens, setTokens] = createSignal<any[]>([]);
@@ -556,10 +561,12 @@ export const Staking: Component = (): JSX.Element => {
     window.location.href = `${globalState.url}/dex/chart/${network}`;
   };
   const handleSubmitR = async (): Promise<void> => {
+    let stage: SubmitStage = 'prepare';
     try {
       setIsResult(false);
       setResult('');
       setGoChart(false);
+      setSubmitting(true);
 
       // submit
       const network = localStorage.getItem('network') as string;
@@ -570,6 +577,7 @@ export const Staking: Component = (): JSX.Element => {
       if (selectedTokenA() === globalState.hardhat_weth_address) {
         console.log('with eth test A');
         // Approve token B for router
+        stage = 'approval';
         await submit(api, {
           network,
           userAddress: address,
@@ -579,6 +587,7 @@ export const Staking: Component = (): JSX.Element => {
         });
         console.log('Approve token B completed');
         
+        stage = 'main';
         const result = await submitWithETH(api, {
           network,
           userAddress: address,
@@ -591,6 +600,7 @@ export const Staking: Component = (): JSX.Element => {
       } else if (selectedTokenB() === globalState.hardhat_weth_address) {
         console.log('with eth test B');
         // Approve token A for router
+        stage = 'approval';
         await submit(api, {
           network,
           userAddress: address,
@@ -600,6 +610,7 @@ export const Staking: Component = (): JSX.Element => {
         });
         console.log('Approve token A completed');
         
+        stage = 'main';
         const result = await submitWithETH(api, {
           network,
           userAddress: address,
@@ -612,6 +623,7 @@ export const Staking: Component = (): JSX.Element => {
       } else {
         console.log('basic test');
         // Approve both tokens for router
+        stage = 'approval';
         await submit(api, {
           network,
           userAddress: address,
@@ -630,6 +642,7 @@ export const Staking: Component = (): JSX.Element => {
         });
         console.log('Approve token B completed');
         
+        stage = 'main';
         const result = await submit(api, {
           network,
           userAddress: address,
@@ -652,12 +665,10 @@ export const Staking: Component = (): JSX.Element => {
       setResult('Transaction successfully completed!\nPlease check the chart');
       setGoChart(true);
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        if (err.response?.status === 500) {
-          setIsResult(true);
-          setResult(err.response.data.message);
-        }
-      }
+      setIsResult(true);
+      setResult(submitFailureMessage(err, 'liquidity', stage));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -1385,7 +1396,11 @@ export const Staking: Component = (): JSX.Element => {
               )}
             </div>
             <div class="modal-footer">
-              {!isResult() ? (
+              {submitting() ? (
+                <button class="modal-btn confirm" disabled>
+                  Adding liquidity…
+                </button>
+              ) : !isResult() ? (
                 <>
                   <button class="modal-btn cancel" onClick={handleCancel}>
                     Cancel
