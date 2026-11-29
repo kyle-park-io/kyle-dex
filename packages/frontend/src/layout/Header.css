@@ -330,6 +330,19 @@
   color: var(--color-accent-primary);
 }
 
+/* Every header label stays on one line. Without this, flex shrank the
+   buttons while the header still had room, and "Connect Wallet" broke into
+   two lines from 769 to 1296 px (1280 px included). */
+.header-network-btn,
+.header-account-btn,
+.header-connect-btn,
+.header-text-btn,
+.header-disconnect-btn,
+.wallet-status,
+.header-nav-item {
+  white-space: nowrap;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .header-inner {
@@ -371,6 +384,13 @@
 @media (max-width: 1023.98px) {
   .header-center {
     display: none;
+  }
+
+  /* With a wallet connected ("Connected" and Disconnect), the right side
+     ran past the edge of the page from 769 to 780 px with the wider gaps. */
+  .header-right,
+  .header-wallet-connected {
+    gap: 0.5rem;
   }
 }
 
