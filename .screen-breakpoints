@@ -1,0 +1,4 @@
+# The frontend (packages/frontend) loads Bootstrap 5.3.3 (index.html, solid-bootstrap Container, Row, Col and
+# Offcanvas), and Footer.css already uses its small-screen step, so that width follows Bootstrap 5 rather than the
+# kyle-design-systems set (768px, 1024px, 767.98px). Source: https://getbootstrap.com/docs/5.3/layout/breakpoints/
+575.98px Bootstrap 5 sm, max-width variant

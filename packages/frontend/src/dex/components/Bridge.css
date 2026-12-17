@@ -259,7 +259,7 @@
 }
 
 /* Responsive */
-@media (max-width: 640px) {
+@media (max-width: 575.98px) {
   .bridge-container {
     padding: 1.5rem;
   }

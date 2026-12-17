@@ -185,7 +185,7 @@
 }
 
 /* Responsive */
-@media (max-width: 480px) {
+@media (max-width: 575.98px) {
   .balance-offcanvas {
     width: 100vw !important;
   }
