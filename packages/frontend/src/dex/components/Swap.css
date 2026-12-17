@@ -736,7 +736,7 @@
 }
 
 /* Responsive */
-@media (max-width: 1024px) {
+@media (max-width: 1023.98px) {
   .swap-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -756,7 +756,7 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .swap-header {
     padding: 1.5rem 1rem;
   }

@@ -559,7 +559,7 @@ const Header: Component = (): JSX.Element => {
     window.open(`${globalState.url}/dex/api-docs`);
   };
 
-  // The menu that holds About and Docs at 768 px and below, where the
+  // The menu that holds About and Docs below 768 px, where the
   // header has no room for the links (Header.css). It closes on Escape,
   // on a tap or click outside it, and after a choice.
   const [menuOpen, setMenuOpen] = createSignal(false);
@@ -677,7 +677,7 @@ const Header: Component = (): JSX.Element => {
               </svg>
             </button>
 
-            {/* Menu: About and Docs at 768 px and below */}
+            {/* Menu: About and Docs below 768 px */}
             <div class="header-menu header-dropdown" ref={menuRoot}>
               <button
                 ref={menuButton}
@@ -834,7 +834,7 @@ const Header: Component = (): JSX.Element => {
                   <rect x="2" y="6" width="20" height="12" rx="2"/>
                   <path d="M22 10H2M6 14h4"/>
                 </svg>
-                {/* hidden at 768 px and below (Header.css), the icon and
+                {/* hidden below 768 px (Header.css), the icon and
                     title stay */}
                 <span>Connect Wallet</span>
               </button>

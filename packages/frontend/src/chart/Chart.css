@@ -720,7 +720,7 @@
 }
 
 /* Responsive */
-@media (max-width: 640px) {
+@media (max-width: 575.98px) {
   .unsupported-network-container {
     padding: 1.5rem;
   }
@@ -847,7 +847,7 @@
 }
 
 /* Responsive */
-@media (max-width: 1200px) {
+@media (max-width: 1023.98px) {
   .chart-main-content {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
@@ -874,7 +874,7 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .chart-header {
     padding: 1rem;
   }

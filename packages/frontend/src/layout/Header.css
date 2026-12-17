@@ -344,7 +344,7 @@
 }
 
 /* Responsive */
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   .header-inner {
     padding: 0 1rem;
   }
@@ -396,7 +396,7 @@
 
 /* Phone width: the network keeps its name, and the Account and Balance
    buttons keep their icons and titles, so the header fits 360 px. */
-@media (max-width: 640px) {
+@media (max-width: 575.98px) {
   .header-inner {
     gap: 0.5rem;
   }

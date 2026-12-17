@@ -307,13 +307,13 @@ input::placeholder {
 }
 
 /* Responsive Typography */
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
   body {
     font-size: 14px;
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 575.98px) {
   body {
     font-size: 12px;
   }

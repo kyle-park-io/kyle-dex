@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-// At 768 px and below the header hides its About and Docs links
+// Below 768 px the header hides its About and Docs links
 // (.header-nav). A menu button must take their place there, so a phone can
 // still reach them. These checks read the source; the menu itself (opens,
 // keyboard, Escape, a tap outside, 360, 390, 768 and 1280 px) was checked
@@ -56,7 +56,7 @@ void test('narrow screens get a menu button with About and Docs', () => {
 });
 
 void test('the menu shows exactly where the About and Docs links hide', () => {
-  const narrow = mediaRules('(max-width: 768px)');
+  const narrow = mediaRules('(max-width: 767.98px)');
   assert.match(narrow, /\.header-nav\s*\{\s*display:\s*none;/);
   assert.match(narrow, /\.header-menu\s*\{\s*display:\s*block;/);
   const wide = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
